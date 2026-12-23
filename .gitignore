@@ -1,8 +1,8 @@
-﻿__pycache__/
-*.py[cod]
-build/
+﻿build/
 dist/
-venv/
-.venv/
 .idea/
-*.log
+__pycache__/
+*.pyc
+*.exe
+user_events.json
+test_user.py
