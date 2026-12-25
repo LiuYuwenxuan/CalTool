@@ -3,6 +3,7 @@
 
 import json
 import os
+import sys
 import uuid
 from datetime import date, datetime
 from pathlib import Path
@@ -16,9 +17,28 @@ EVENT_TYPES = ["纪念日", "生日", "重要提醒", "日程", "自定义"]
 
 # 持久化路径：优先 %APPDATA%/CalTool，失败则退回程序目录
 def _get_data_path() -> Path:
-    base = Path(__file__).resolve().parent
-    return base / "user_events.json"
+    # 开发环境：项目目录
+    if not getattr(sys, "frozen", False):
+        return Path(__file__).resolve().parent / "user_events.json"
 
+    # 打包后：优先 exe 所在目录
+    exe_dir = Path(sys.executable).resolve().parent
+    candidate = exe_dir / "user_events.json"
+    try:
+        exe_dir.mkdir(parents=True, exist_ok=True)
+        candidate.touch(exist_ok=True)
+        return candidate
+    except Exception:
+        pass
+
+    # 回退到 AppData
+    appdata = os.getenv("APPDATA")
+    if appdata:
+        d = Path(appdata) / "CalTool"
+        d.mkdir(parents=True, exist_ok=True)
+        return d / "user_events.json"
+
+    return Path(__file__).resolve().parent / "user_events.json"
 
 DATA_PATH = _get_data_path()
 

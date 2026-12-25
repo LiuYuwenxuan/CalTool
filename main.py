@@ -314,7 +314,7 @@ class CalendarApp:
         # 底部水印
         footer = tk.Frame(self.root, bg=self.bg)
         footer.pack(side=tk.BOTTOM, fill=tk.X)
-        tk.Label(footer, text="Cal-tool V1.12.23 @2026-12-23 ©️", font=self.fonts["watermark"],
+        tk.Label(footer, text="Cal-tool V1.12.24 @2026-12-24 ©️", font=self.fonts["watermark"],
                  fg="#a0a0a0", bg=self.bg).pack(pady=3)
 
         # 推拉容器
