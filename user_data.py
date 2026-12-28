@@ -58,6 +58,23 @@ def load_events() -> list:
     except Exception:
         return []
 
+def _normalize_event(ev: dict) -> dict:
+    if "pin_to_board" not in ev:
+        ev["pin_to_board"] = (ev.get("type") == "生日")
+    return ev
+
+def load_events() -> list:
+    """读取全部用户记录，文件不存在或损坏时返回空列表"""
+    if not DATA_PATH.exists():
+        return []
+    try:
+        with DATA_PATH.open("r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, list):
+            return [_normalize_event(ev) for ev in data if isinstance(ev, dict)]
+        return []
+    except Exception:
+        return []
 
 def save_events(events: list) -> None:
     """保存全部用户记录"""
@@ -200,6 +217,7 @@ def add_event(payload: dict) -> dict:
         "detail": payload.get("detail", "").strip(),
         "repeat_yearly": bool(payload.get("repeat_yearly", False)),
         "created_at": _now_str(),
+        "pin_to_board": bool(payload.get("pin_to_board", payload.get("type") == "生日")),
     }
     parsed = parse_date_str(payload["date_str"], rec["calendar_type"])
     rec.update({
@@ -214,7 +232,6 @@ def add_event(payload: dict) -> dict:
     save_events(events)
     return rec
 
-
 def update_event(event_id: str, payload: dict) -> bool:
     events = load_events()
     for i, ev in enumerate(events):
@@ -224,6 +241,7 @@ def update_event(event_id: str, payload: dict) -> bool:
             ev["title"] = payload.get("title", "").strip()
             ev["detail"] = payload.get("detail", "").strip()
             ev["repeat_yearly"] = bool(payload.get("repeat_yearly", ev.get("repeat_yearly", False)))
+            ev["pin_to_board"] = bool(payload.get("pin_to_board", ev.get("pin_to_board", ev.get("type") == "生日")))
             parsed = parse_date_str(payload["date_str"], ev["calendar_type"])
             ev.update({
                 "year": parsed["year"],

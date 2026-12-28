@@ -44,6 +44,7 @@ class EventDialog(tk.Toplevel):
         self.var_type = tk.StringVar(value="日程")
         self.var_title = tk.StringVar()
         self.var_repeat = tk.BooleanVar(value=False)
+        self.var_pin_board = tk.BooleanVar(value=False)
 
         if self.event:
             y = int(self.event.get("year", self.default_date.year))
@@ -53,8 +54,10 @@ class EventDialog(tk.Toplevel):
             self.var_type.set(self.event.get("type", "日程"))
             self.var_title.set(self.event.get("title", ""))
             self.var_repeat.set(bool(self.event.get("repeat_yearly", False)))
+            self.var_pin_board.set(bool(self.event.get("pin_to_board", self.event.get("type") == "生日")))
         else:
-            y, m, d = self.default_date.year, self.default_date.month, self.default_date.day
+            y, m, d = self.default_date.year, self.default_date.month, self.default_date.day,
+            self.var_pin_board.set(self.var_type.get() == "生日")
 
         self.var_year = tk.IntVar(value=y)
         self.var_month = tk.IntVar(value=m)
@@ -97,6 +100,8 @@ class EventDialog(tk.Toplevel):
 
         tk.Checkbutton(type_row, text="按年重复", variable=self.var_repeat,
                        bg="#f5f5f5", font=("楷体", 10)).pack(side=tk.LEFT, padx=12)
+        tk.Checkbutton(type_row, text="常驻看板显示", variable=self.var_pin_board,
+                       bg="#f5f5f5", font=("楷体", 10)).pack(side=tk.LEFT, padx=10)
 
         title_frame = tk.LabelFrame(self, text=" 标题 ", bg="#f5f5f5",
                                     font=("宋体", 10, "bold"))
@@ -125,6 +130,7 @@ class EventDialog(tk.Toplevel):
     def _on_type_changed(self, *args):
         if self.var_type.get() == "生日":
             self.var_repeat.set(True)
+            self.var_pin_board.set(True)
 
     def _load_event(self):
         if self.event and self.event.get("detail"):
@@ -166,6 +172,7 @@ class EventDialog(tk.Toplevel):
             "title": title,
             "detail": self.detail_text.get("1.0", tk.END).strip(),
             "repeat_yearly": self.var_repeat.get(),
+            "pin_to_board": self.var_pin_board.get(),
         }
 
     def _on_save(self):

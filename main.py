@@ -314,7 +314,7 @@ class CalendarApp:
         # 底部水印
         footer = tk.Frame(self.root, bg=self.bg)
         footer.pack(side=tk.BOTTOM, fill=tk.X)
-        tk.Label(footer, text="Cal-tool V1.12.24 @2026-12-24 ©️", font=self.fonts["watermark"],
+        tk.Label(footer, text="Cal-tool V1.12.28 @2026-12-28 ©️", font=self.fonts["watermark"],
                  fg="#a0a0a0", bg=self.bg).pack(pady=3)
 
         # 推拉容器
@@ -755,7 +755,8 @@ class CalendarApp:
             except Exception:
                 start = None
             if start is None or self.today >= start:
-                active_users.append(ev)
+                if ev.get("pin_to_board", ev.get("type") == "生日"):
+                    active_users.append(ev)
 
         if active_users:
             self._render_active_users_block(active_users)
@@ -797,7 +798,7 @@ class CalendarApp:
 
     def _render_active_users_block(self, users):
         t = self.history_text
-        t.insert(tk.END, "【我的日程 / 生日倒计时】\n", "official_cn")
+        t.insert(tk.END, "【我的日程】\n", "official_cn")
         for ue in users:
             utype = ue.get("type", "日程")
             title = ue.get("title", "") or "未命名"
@@ -867,13 +868,25 @@ class CalendarApp:
         # 用户日程 / 生日
         for ue in users:
             utype = ue.get("type", "日程")
-            if utype == "生日":
-                continue  # 生日统一由常驻块展示，避免重复
-
             title = ue.get("title", "")
-            t.insert(tk.END, f"【{utype}】", "user_cn")
-            self._insert_mixed(title, "user_cn", "user_num")
-            t.insert(tk.END, "\n")
+            if utype == "生日":
+                try:
+                    bi = U.calc_birthday_info(ue, self.today)
+                    t.insert(tk.END, f"【{utype}】", "birth_cn")
+                    self._insert_mixed(title, "birth_cn", "birth_num")
+                    t.insert(tk.END, "  ·  ", "birth_cn")
+                    if bi["days"] == 0:
+                        text = f"今天 {bi['age']} 岁生日"
+                    else:
+                        text = f"距离 {bi['age']} 岁生日还有 {bi['days']} 天"
+                    self._insert_mixed(text, "birth_cn", "birth_num")
+                    t.insert(tk.END, "\n")
+                except Exception:
+                    t.insert(tk.END, f"【{utype}】{title}\n", "birth_cn")
+            else:
+                t.insert(tk.END, f"【{utype}】", "user_cn")
+                self._insert_mixed(title, "user_cn", "user_num")
+                t.insert(tk.END, "\n")
             if ue.get("detail"):
                 self._insert_mixed(ue["detail"], "detail_cn", "detail_num")
                 t.insert(tk.END, "\n")
