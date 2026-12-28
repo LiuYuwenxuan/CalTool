@@ -14,7 +14,6 @@ import calendar_data as D
 import person_data as P
 import user_data as U
 from ui.tooltip import CalendarTooltip
-from ui.dialogs import EventDialog
 from ui.dialogs import EventDialog, EventManagerDialog
 
 
@@ -644,10 +643,10 @@ class CalendarApp:
             lines.append((lunar_text, "cn"))
         if info["official_name"]:
             lines.append((info["official_name"], "bold_cn"))
-        for ev in info["events"][:2]:
+        for ev in info["events"]:
             lines.append((f"历史：{ev['name']}", "cn"))
-        for p in persons[:2]:
-            lines.append((f"纪念：{p['name']}", "cn"))
+        for p in persons:
+            lines.append((f"{p['category']}：{p['name']}", "cn"))
         for ue in user_events[:2]:
             tag = ue.get("type", "日程")
             lines.append((f"{tag}：{ue.get('title', '')}", "cn"))
@@ -891,7 +890,20 @@ class CalendarApp:
                 self._insert_mixed(ue["detail"], "detail_cn", "detail_num")
                 t.insert(tk.END, "\n")
 
-        for p in persons:
+        # 人物纪念与历史事件合并为同一序列，按年份先后逐条输出；
+        # 同日多条直接依次平铺，不加“同日 N 条”标题、不编号。
+        entries = [(p.get("year", 0), 0, "person", p) for p in persons]
+        entries += [(ev.get("year", 0), 1, "event", ev) for ev in (info.get("events") or [])]
+        entries.sort(key=lambda x: (x[0] or 0, x[1]))
+
+        for _, _, kind, item in entries:
+            self._write_entry_body(kind, item)
+
+    def _write_entry_body(self, kind, item):
+        t = self.history_text
+
+        if kind == "person":
+            p = item
             t.insert(tk.END, f"【{p['category']}】", "cat_cn")
             self._insert_mixed(str(p["year"]), "title_num", "title_num")
             t.insert(tk.END, " 年 · ", "title_cn")
@@ -907,29 +919,27 @@ class CalendarApp:
             if p.get("detail"):
                 self._insert_mixed(p["detail"], "detail_cn", "detail_num")
                 t.insert(tk.END, "\n")
+            return
 
-        if (persons or users) and info["events"]:
+        ev = item
+        year = ev.get("year")
+        if year:
+            self._insert_mixed(str(year), "title_num", "title_num")
+            t.insert(tk.END, " 年 · ", "title_cn")
+        self._insert_mixed(ev["name"], "title_cn", "title_num")
+        if year:
+            age = self.today.year - year
+            if age > 0:
+                t.insert(tk.END, "（", "age_cn")
+                self._insert_mixed(str(age), "age_num", "age_num")
+                t.insert(tk.END, " 周年）", "age_cn")
+        t.insert(tk.END, "\n")
+        if ev.get("summary"):
+            self._insert_mixed(ev["summary"], "summary_cn", "summary_num")
             t.insert(tk.END, "\n")
-
-        for ev in info["events"]:
-            year = ev.get("year")
-            if year:
-                self._insert_mixed(str(year), "title_num", "title_num")
-                t.insert(tk.END, " 年 · ", "title_cn")
-            self._insert_mixed(ev["name"], "title_cn", "title_num")
-            if year:
-                age = self.today.year - year
-                if age > 0:
-                    t.insert(tk.END, "（", "age_cn")
-                    self._insert_mixed(str(age), "age_num", "age_num")
-                    t.insert(tk.END, " 周年）", "age_cn")
+        if ev.get("detail"):
+            self._insert_mixed(ev["detail"], "detail_cn", "detail_num")
             t.insert(tk.END, "\n")
-            if ev.get("summary"):
-                self._insert_mixed(ev["summary"], "summary_cn", "summary_num")
-                t.insert(tk.END, "\n")
-            if ev.get("detail"):
-                self._insert_mixed(ev["detail"], "detail_cn", "detail_num")
-                t.insert(tk.END, "\n")
 
     # ==================== 看板与计算 ====================
 
